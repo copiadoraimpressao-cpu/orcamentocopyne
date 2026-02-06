@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Copy New | Gestão de Orçamentos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; color: #1e293b; transition: background 0.3s; }
+        .nav-container { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(226, 232, 240, 0.8); }
+        .tab-btn { position: relative; color: #64748b; font-weight: 600; transition: all 0.3s; }
+        .tab-btn.tab-active { color: #1e40af; }
+        .tab-btn.tab-active::after { content: ''; position: absolute; bottom: 0; left: 25%; width: 50%; height: 3px; background: #1e40af; border-radius: 10px 10px 0 0; }
+        
+        .folha-a4 { 
+            background: white; 
+            width: 210mm; 
+            min-height: 297mm; 
+            margin: 20px auto; 
+            padding: 15mm 20mm; 
+            position: relative; 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.2); 
+            border-radius: 2px; 
+        }
+
+        .carimbo-container { 
+            position: absolute; 
+            bottom: 220px; 
+            right: 60px; 
+            transform: rotate(-15deg); 
+            z-index: 10; 
+            pointer-events: none; 
+            opacity: 0.7; 
+        }
+        .carimbo-img { width: 160px; height: auto; }
+
+        .edit-field { border: 1px solid transparent; padding: 4px 8px; border-radius: 6px; transition: 0.3s; }
+        .edit-field:hover { background: #f1f5f9; border-color: #e2e8f0; }
+        .edit-field:focus { background: #eff6ff; border-color: #3b82f6; outline: none; }
+
+        @media print { 
+            .no-print { display: none !important; } 
+            body { background: white !important; } 
+            .folha-a4 { margin: 0 !important; box-shadow: none !important; width: 100% !important; padding: 10mm !important; } 
+        }
+        
+        .btn-whats { background: #22c55e; box-shadow: 0 4px 14px 0 rgba(34, 197, 94, 0.3); }
+    </style>
+</head>
+<body>
+
+    <nav class="nav-container sticky top-0 z-50 no-print">
+        <div class="max-w-5xl mx-auto px-6 flex items-center justify-between h-20">
+            <div class="flex items-center gap-3">
+                <img src="logo.png" alt="Copy New" class="h-12 w-auto" onerror="this.src='https://via.placeholder.com/150x50?text=Copy+New'">
+            </div>
+            <div class="flex gap-8 h-full">
+                <button onclick="switchTab('comum')" id="tab-comum" class="tab-btn tab-active px-2">WhatsApp</button>
+                <button onclick="switchTab('timbrado')" id="tab-timbrado" class="tab-btn px-2">PDF Timbrado</button>
+            </div>
+        </div>
+    </nav>
+
+    <main id="view-comum" class="max-w-5xl mx-auto p-6 md:py-12">
+        <div class="bg-white rounded-[2rem] p-8 shadow-2xl border border-slate-100">
+            <header class="mb-8 border-b pb-6 border-slate-50">
+                <h2 class="text-2xl font-extrabold text-slate-800 tracking-tight">Orçamento Rápido</h2>
+                <p class="text-slate-500 text-sm">Envie orçamentos profissionais direto para o WhatsApp do cliente.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Nome do Cliente</label>
+                    <input type="text" id="c-cliente" placeholder="Ex: João Silva" class="w-full p-4 rounded-2xl bg-slate-50 border-none outline-none focus:ring-2 focus:ring-blue-500/20 font-semibold">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-green-600 uppercase tracking-widest ml-1">WhatsApp do Cliente</label>
+                    <input type="text" id="c-tel" placeholder="41999998888" class="w-full p-4 rounded-2xl bg-green-50 border border-green-100 text-green-700 font-bold outline-none">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-blue-500 uppercase tracking-widest ml-1">Chave PIX</label>
+                    <input type="text" id="c-pix" value="pix@copiadoracopynew.com.br" class="w-full p-4 rounded-2xl bg-blue-50 border-blue-100 text-blue-700 font-bold outline-none">
+                </div>
+            </div>
+
+            <div class="border border-slate-100 rounded-[2rem] overflow-hidden mb-6 shadow-inner">
+                <table class="w-full">
+                    <thead class="bg-slate-50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                        <tr>
+                            <th class="p-5 text-left">Descrição</th>
+                            <th class="p-5 w-24 text-center">Qtd</th>
+                            <th class="p-5 w-32 text-right">Unitário</th>
+                            <th class="p-5 w-32 text-right">Subtotal</th>
+                            <th class="p-5 w-12"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="c-itens" class="divide-y divide-slate-50"></tbody>
+                </table>
+            </div>
+
+            <button onclick="addLinhaComum()" class="group flex items-center gap-2 text-blue-600 font-bold text-sm ml-2">
+                <span class="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-all shadow-sm">+</span>
+                Adicionar mais um serviço
+            </button>
+
+            <footer class="mt-12 pt-8 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-8">
+                <div class="bg-slate-900 text-white px-8 py-4 rounded-3xl shadow-xl">
+                    <p class="text-[10px] font-bold uppercase opacity-60 mb-1 tracking-widest text-center md:text-left">Total do Orçamento</p>
+                    <span id="c-total" class="text-4xl font-black">R$ 0,00</span>
+                </div>
+                <button onclick="enviarWhats()" class="btn-whats w-full md:w-auto text-white px-12 py-5 rounded-2xl font-bold text-lg hover:scale-105 transition-all flex items-center justify-center gap-3">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766 0-3.187-2.59-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217s.231.001.332.005c.109.004.258-.041.404.314l.542 1.317c.058.145.097.314.004.51-.099.196-.148.314-.29.499-.14.186-.303.314-.437.476-.145.174-.299.364-.13.659.169.296.755 1.247 1.621 2.017.75.667 1.385.874 1.674 1.015.29.141.459.117.632-.082s.74-.863.937-1.159c.199-.297.394-.247.663-.146l1.265.594c.271.127.451.19.518.305.069.114.069.659-.074 1.064z"/></svg>
+                    ABRIR NO WHATSAPP
+                </button>
+            </footer>
+        </div>
+    </main>
+
+    <main id="view-timbrado" class="hidden py-10">
+        <div class="folha-a4">
+            <header class="flex justify-between items-start border-b-4 border-slate-900 pb-8 mb-10">
+                <div class="space-y-3">
+                    <img src="logo.png" alt="Copy New" class="h-20 w-auto mb-2" onerror="this.src='https://via.placeholder.com/200x80?text=Logo+Copy+New'">
+                    <div contenteditable="true" class="edit-field text-[11px] text-slate-500 font-medium italic">pix@copiadoracopynew.com.br | Orçamentos e Serviços Profissionais</div>
+                </div>
+                <div class="text-right pt-4">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Data de Emissão</p>
+                    <p class="text-xl font-bold text-slate-900 tracking-tight" id="t-data"></p>
+                </div>
+            </header>
+
+            <div class="mb-12">
+                <div class="inline-block px-3 py-1 bg-slate-900 text-white text-[10px] font-bold uppercase mb-2">Cliente / Destinatário</div>
+                <div contenteditable="true" class="edit-field text-2xl font-extrabold block w-full text-slate-800 uppercase leading-none">CLIQUE PARA DIGITAR O NOME</div>
+            </div>
+
+            <table class="w-full mb-10">
+                <thead>
+                    <tr class="text-left text-[11px] font-black text-slate-900 uppercase tracking-widest border-b-2 border-slate-200">
+                        <th class="py-4">Descrição Detalhada do Serviço</th>
+                        <th class="py-4 w-20 text-center">Qtd</th>
+                        <th class="py-4 w-32 text-right">Valor Unit.</th>
+                        <th class="py-4 w-32 text-right">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody id="t-itens" class="divide-y divide-slate-100"></tbody>
+            </table>
+            
+            <button onclick="addLinhaTimbrada()" class="no-print text-[10px] font-bold bg-slate-100 px-4 py-2 rounded-lg hover:bg-slate-200 transition shadow-sm">+ NOVO ITEM</button>
+
+            <div class="flex justify-between mt-24 items-end relative">
+                <div class="w-1/2 z-20">
+                    <p class="text-[10px] font-black text-slate-900 uppercase mb-2 border-b-2 border-slate-900 w-fit">Informações de Pagamento</p>
+                    <div contenteditable="true" class="edit-field text-[11px] text-slate-500 italic leading-relaxed">
+                        • Chave PIX: pix@copiadoracopynew.com.br<br>
+                        • Prazo de Entrega: A combinar com o cliente<br>
+                        • Orçamento válido por 7 dias corridos.
+                    </div>
+                </div>
+                <div class="text-right bg-slate-900 text-white p-8 rounded-3xl z-20 shadow-xl">
+                    <p class="text-[10px] font-bold uppercase opacity-50 mb-1">Investimento Total</p>
+                    <span id="t-total" class="text-4xl font-black">R$ 0,00</span>
+                </div>
+            </div>
+
+            <div class="carimbo-container">
+                <img src="carimbo.png" alt="Carimbo" class="carimbo-img" onerror="this.src='https://via.placeholder.com/150?text=CARIMBO'">
+            </div>
+
+            <div class="absolute bottom-16 left-0 right-0 flex flex-col items-center">
+                <div class="w-72 border-t-2 border-slate-900 pt-3 text-center">
+                    <div contenteditable="true" class="edit-field text-sm font-black uppercase">RESPONSÁVEL PELA EMISSÃO</div>
+                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Copiadora Copy New</p>
+                </div>
+            </div>
+        </div>
+        
+        <button onclick="window.print()" class="fixed bottom-10 right-10 bg-blue-600 text-white px-10 py-5 rounded-2xl shadow-2xl no-print font-bold hover:scale-110 transition-all flex items-center gap-3">
+            🖨️ GERAR DOCUMENTO PDF
+        </button>
+    </main>
+
+    <script>
+        function switchTab(aba) {
+            document.getElementById('view-comum').classList.toggle('hidden', aba !== 'comum');
+            document.getElementById('view-timbrado').classList.toggle('hidden', aba !== 'timbrado');
+            document.getElementById('tab-comum').classList.toggle('tab-active', aba === 'comum');
+            document.getElementById('tab-timbrado').classList.toggle('tab-active', aba === 'timbrado');
+            document.body.style.backgroundColor = (aba === 'timbrado') ? "#334155" : "#f8fafc";
+        }
+
+        function addLinhaComum() {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="p-5"><input type="text" placeholder="Ex: Cópia Colorida" class="w-full bg-transparent outline-none font-semibold"></td>
+                <td class="p-5"><input type="number" value="1" oninput="calcC()" class="w-full text-center bg-slate-50 rounded-xl p-2 font-bold qtd-c"></td>
+                <td class="p-5"><input type="number" placeholder="0.00" oninput="calcC()" class="w-full text-right bg-transparent outline-none font-bold val-c"></td>
+                <td class="p-5 text-right font-extrabold text-blue-600 sub-c">R$ 0,00</td>
+                <td class="p-5 text-center"><button onclick="this.closest('tr').remove();calcC()" class="text-slate-300 hover:text-red-500 transition text-xl">✕</button></td>
+            `;
+            document.getElementById('c-itens').appendChild(tr);
+        }
+
+        function calcC() {
+            let total = 0;
+            document.querySelectorAll('#c-itens tr').forEach(tr => {
+                const q = parseFloat(tr.querySelector('.qtd-c').value) || 0;
+                const v = parseFloat(tr.querySelector('.val-c').value) || 0;
+                const sub = q * v;
+                tr.querySelector('.sub-c').innerText = sub.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+                total += sub;
+            });
+            document.getElementById('c-total').innerText = total.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+        }
+
+        function enviarWhats() {
+            const cliente = document.getElementById('c-cliente').value || "Cliente";
+            const telefone = document.getElementById('c-tel').value.replace(/\D/g, '');
+            const total = document.getElementById('c-total').innerText;
+            const pix = document.getElementById('c-pix').value;
+            
+            let msg = `⚡ *ORÇAMENTO - COPY NEW*\n\n`;
+            msg += `Olá *${cliente}*, segue os valores solicitados:\n\n`;
+            document.querySelectorAll('#c-itens tr').forEach(tr => {
+                const desc = tr.querySelector('input[type="text"]').value;
+                const q = tr.querySelector('.qtd-c').value;
+                const sub = tr.querySelector('.sub-c').innerText;
+                if(desc) msg += `✅ ${q}x ${desc} — *${sub}*\n`;
+            });
+            msg += `\n💰 *TOTAL: ${total}*\n`;
+            msg += `\n--------------------------\n`;
+            msg += `🔑 *PIX:* ${pix}\n`;
+            msg += `_(Copia e cola no banco para pagar)_`;
+            
+            const url = telefone 
+                ? `https://api.whatsapp.com/send?phone=55${telefone}&text=${encodeURIComponent(msg)}`
+                : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            
+            window.open(url);
+        }
+
+        document.getElementById('t-data').innerText = new Date().toLocaleDateString('pt-BR');
+
+        function addLinhaTimbrada() {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="py-5 edit-field text-sm font-semibold" contenteditable="true">Descreva o serviço realizado...</td>
+                <td class="py-5 text-center"><input type="number" value="1" oninput="calcT()" class="w-16 text-center bg-slate-50 rounded-lg p-1 font-bold"></td>
+                <td class="py-4 text-right"><input type="number" value="0.00" step="0.01" oninput="calcT()" class="w-24 text-right bg-transparent outline-none font-bold val-t"></td>
+                <td class="py-5 text-right font-black sub-t text-slate-900">R$ 0,00</td>
+            `;
+            document.getElementById('t-itens').appendChild(tr);
+        }
+
+        function calcT() {
+            let total = 0;
+            document.querySelectorAll('#t-itens tr').forEach(tr => {
+                const q = parseFloat(tr.querySelector('input[type="number"]').value) || 0;
+                const v = parseFloat(tr.querySelector('.val-t').value) || 0;
+                const sub = q * v;
+                tr.querySelector('.sub-t').innerText = sub.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+                total += sub;
+            });
+            document.getElementById('t-total').innerText = total.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+        }
+
+        addLinhaComum();
+        addLinhaTimbrada();
+    </script>
+</body>
+</html>
